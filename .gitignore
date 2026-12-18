@@ -1,0 +1,16 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+
+# Python
+__pycache__/
+.venv/
+
+# Review texts and data derived from them are never committed (dataset promise).
+# Only the trained model and the Python decisions used by the parity check are kept.
+validation/veri/*
+!validation/veri/model.json
+!validation/veri/python-kararlari.json
+validation/ReviewAnalysis.ClusteringTrial/output.txt

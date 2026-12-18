@@ -1,0 +1,5 @@
+appId,appName,category,appAverageRating,reviewId,rating,version,title,content,author,updatedAt,country
+csv-app-1,Sample Notes,Productivity,4.5,csv-1,1,1.2.0,Crash,"It crashes on login, every time.",tester,2026-12-05T20:47:00-07:00,us
+csv-app-1,Sample Notes,Productivity,4.5,csv-2,5,,Great,I like it.,tester,2026-12-06T09:00:00-07:00,us
+csv-app-2,Sample Bank,Finance,3.9,csv-3,2,3.0.1,Too expensive,The yearly plan costs too much.,tester,2026-12-07T10:30:00-07:00,us
+csv-app-2,Sample Bank,Finance,3.9,csv-4,not-a-number,3.0.1,Broken row,The rating of this row is not a number.,tester,2026-12-07T11:00:00-07:00,us

@@ -4,7 +4,7 @@ A .NET backend that classifies app store reviews into problem categories (bugs, 
 
 ## Status
 
-The validation phase is complete. The application is being built step by step; so far the solution skeleton, the domain model and the database are in place.
+The validation phase is complete. The application is being built step by step; so far reviews can be imported into the database; classification and reports come next.
 
 | Folder | Contents |
 |---|---|
@@ -34,6 +34,12 @@ docker compose up -d --build
 ```
 
 The API listens on `http://localhost:8080` and PostgreSQL on port 5433. Migrations are applied when the API starts. To run the API outside Docker, start only the database with `docker compose up -d db` and use `dotnet run --project src/ReviewAnalysis.Api`.
+
+To import reviews, save the dataset's CSV file as `data/reviews.csv` (the folder is ignored by git) and call the import endpoint. Reviews that are already stored are skipped, so it can be called again.
+
+```
+curl -X POST http://localhost:8080/api/imports
+```
 
 To add a migration after changing the model:
 

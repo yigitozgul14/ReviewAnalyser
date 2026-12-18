@@ -24,6 +24,9 @@ services:
       dockerfile: src/ReviewAnalysis.Api/Dockerfile
     environment:
       ConnectionStrings__Database: Host=db;Database=review_analysis;Username=postgres;Password=postgres
+      CsvReviewSource__Path: /app/data/reviews.csv
+    volumes:
+      - ./data:/app/data:ro
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

@@ -4,7 +4,7 @@ A .NET backend that classifies app store reviews into problem categories (bugs, 
 
 ## Status
 
-The validation phase is complete. The application is being built step by step; so far the solution skeleton and the domain model are in place.
+The validation phase is complete. The application is being built step by step; so far the solution skeleton, the domain model and the database are in place.
 
 | Folder | Contents |
 |---|---|
@@ -20,11 +20,26 @@ Results on reviews from 47 apps never seen in training: F1 0.72 (keyword rules a
 
 ## Build and test
 
-Requires the .NET 10 SDK.
+Requires the .NET 10 SDK and Docker (the integration tests start their own PostgreSQL container).
 
 ```
 dotnet build ReviewAnalysis.sln
 dotnet test ReviewAnalysis.sln
+```
+
+## Run
+
+```
+docker compose up -d --build
+```
+
+The API listens on `http://localhost:8080` and PostgreSQL on port 5433. Migrations are applied when the API starts. To run the API outside Docker, start only the database with `docker compose up -d db` and use `dotnet run --project src/ReviewAnalysis.Api`.
+
+To add a migration after changing the model:
+
+```
+dotnet tool restore
+dotnet ef migrations add <Name> -p src/ReviewAnalysis.Infrastructure -s src/ReviewAnalysis.Api -o Persistence/Migrations
 ```
 
 ## Data

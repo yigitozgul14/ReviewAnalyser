@@ -36,6 +36,16 @@ public sealed class Review
         Status = ReviewStatus.Pending;
     }
 
+    // EF Core cannot pass a navigation (App) to a constructor, so it creates the object here and fills the properties.
+    private Review()
+    {
+        App = null!;
+        StoreReviewId = null!;
+        Title = null!;
+        Content = null!;
+        Country = null!;
+    }
+
     public int Id { get; private set; }
 
     public int AppId { get; private set; }

@@ -1,0 +1,5 @@
+# Only the application source is needed; review texts must never enter an image.
+*
+!src/
+**/bin/
+**/obj/

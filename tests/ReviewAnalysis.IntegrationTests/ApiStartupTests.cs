@@ -1,9 +1,9 @@
 using System.Net;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace ReviewAnalysis.IntegrationTests;
 
-public class ApiStartupTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+[Collection(ApiCollection.Name)]
+public class ApiStartupTests(ApiFactory factory)
 {
     [Fact]
     public async Task Unknown_route_returns_not_found_as_problem_details()

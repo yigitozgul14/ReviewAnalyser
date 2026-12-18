@@ -4,7 +4,7 @@ A .NET backend that classifies app store reviews into problem categories (bugs, 
 
 ## Status
 
-The validation phase is complete. The application is being built step by step; so far the solution skeleton is in place.
+The validation phase is complete. The application is being built step by step; so far the solution skeleton and the domain model are in place.
 
 | Folder | Contents |
 |---|---|

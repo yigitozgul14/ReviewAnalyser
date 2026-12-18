@@ -14,3 +14,6 @@ validation/veri/*
 !validation/veri/model.json
 !validation/veri/python-kararlari.json
 validation/ReviewAnalysis.ClusteringTrial/output.txt
+
+# Imported review files (texts stay on this machine)
+/data/

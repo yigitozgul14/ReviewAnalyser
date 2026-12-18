@@ -4,10 +4,12 @@ A .NET backend that classifies app store reviews into problem categories (bugs, 
 
 ## Status
 
-The validation phase is complete; the application itself has not been built yet.
+The validation phase is complete. The application is being built step by step; so far the solution skeleton is in place.
 
 | Folder | Contents |
 |---|---|
+| `src/` | The application: `Domain`, `Application`, `Infrastructure` and `Api` projects |
+| `tests/` | Unit tests for `Domain` and `Infrastructure`, and integration tests for the API |
 | `docs/TASARIM.md` | Design decisions: AI pipeline, measurements, architecture, patterns (in Turkish) |
 | `validation/olcum/` | Python scripts used to choose, train and measure the classifier |
 | `validation/veri/model.json` | The trained classifier (weights, rules, threshold) |
@@ -15,6 +17,15 @@ The validation phase is complete; the application itself has not been built yet.
 | `validation/ReviewAnalysis.ClusteringTrial/` | An abandoned unsupervised clustering trial |
 
 Results on reviews from 47 apps never seen in training: F1 0.72 (keyword rules alone: 0.61).
+
+## Build and test
+
+Requires the .NET 10 SDK.
+
+```
+dotnet build ReviewAnalysis.sln
+dotnet test ReviewAnalysis.sln
+```
 
 ## Data
 

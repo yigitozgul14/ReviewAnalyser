@@ -20,6 +20,9 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
+// The web page in wwwroot; it uses the same endpoints as every other client.
+app.UseFileServer();
+
 app.MapImportEndpoints();
 app.MapAppEndpoints();
 app.MapStatusEndpoints();

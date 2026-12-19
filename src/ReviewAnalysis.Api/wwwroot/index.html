@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>ReviewAnalyser</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="app.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>What do users complain about?</h1>
+    <p>Paste the App Store link of any app. Its newest reviews are sorted into problem categories.</p>
+
+    <form id="import-form">
+      <label class="grow">App Store link or id
+        <input id="app-input" name="app" required autocomplete="off"
+               placeholder="https://apps.apple.com/us/app/…/id577767592">
+      </label>
+      <label>Store
+        <select id="country-input" name="country">
+          <optgroup label="English">
+            <option value="us" selected>United States</option>
+            <option value="gb">United Kingdom</option>
+            <option value="ca">Canada</option>
+            <option value="au">Australia</option>
+            <option value="ie">Ireland</option>
+            <option value="nz">New Zealand</option>
+            <option value="in">India</option>
+          </optgroup>
+          <optgroup label="Others (less reliable)">
+            <option value="tr">Türkiye</option>
+            <option value="de">Germany</option>
+            <option value="fr">France</option>
+            <option value="es">Spain</option>
+            <option value="it">Italy</option>
+          </optgroup>
+        </select>
+      </label>
+      <button id="import-button">Analyze</button>
+    </form>
+    <p id="message" role="status"></p>
+    <p id="progress" role="status"></p>
+  </header>
+
+  <main>
+    <nav aria-label="Apps">
+      <label>Analyzed apps
+        <input id="app-filter" type="search" placeholder="Search" autocomplete="off">
+      </label>
+      <ul id="app-list"></ul>
+    </nav>
+
+    <section id="report" aria-live="polite">
+      <p class="muted">Choose an app from the list, or analyze a new one.</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -33,7 +33,7 @@ dotnet test ReviewAnalysis.sln
 docker compose up -d --build
 ```
 
-The API listens on `http://localhost:8080` and PostgreSQL on port 5433. Migrations are applied when the API starts. To run the API outside Docker, start only the database with `docker compose up -d db` and use `dotnet run --project src/ReviewAnalysis.Api`.
+Open `http://localhost:8080` in a browser, paste an App Store link and press Analyze. The page is served by the API itself; everything it does is also available through the endpoints below. PostgreSQL listens on port 5433. Migrations are applied when the API starts. To run the API outside Docker, start only the database with `docker compose up -d db` and use `dotnet run --project src/ReviewAnalysis.Api`.
 
 ### Look at any app
 

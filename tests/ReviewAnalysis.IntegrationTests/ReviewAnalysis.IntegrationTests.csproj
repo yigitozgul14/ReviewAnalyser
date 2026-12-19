@@ -18,7 +18,8 @@
 
   <ItemGroup>
     <None Include="..\..\validation\veri\model.json" Link="model.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="TestData\reviews.csv" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\ReviewAnalysis.Infrastructure.Tests\ParityFixture\parity.json" Link="parity.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="TestData\*.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

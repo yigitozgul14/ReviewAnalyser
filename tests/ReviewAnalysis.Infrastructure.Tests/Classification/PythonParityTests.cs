@@ -8,7 +8,7 @@ namespace ReviewAnalysis.Infrastructure.Tests.Classification;
 /// <summary>Compares .NET with the Python results stored by ParityFixture/generate.py.</summary>
 public class PythonParityTests
 {
-    // Written out from docs/TASARIM.md, so a wrong mapping in CategoryModel is caught as well.
+    // Written out by hand, so a wrong mapping in CategoryModel is caught as well.
     private static readonly Dictionary<string, Category> CategoriesByCode = new()
     {
         ["H"] = Category.Bug, ["Y"] = Category.Performance, ["G"] = Category.Login, ["U"] = Category.Pricing,

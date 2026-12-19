@@ -6,7 +6,7 @@ namespace ReviewAnalysis.Infrastructure.Classification;
 
 /// <summary>
 /// Embedding + keyword rules → one logistic regression per category → categories above the threshold.
-/// The steps are fixed by the training in docs/TASARIM.md, section 2.2.
+/// The steps are fixed by the training (validation/olcum/6_son_model.py).
 /// </summary>
 public sealed class ModelFileClassifier(CategoryModel model, IEmbeddingService embeddingService) : ICategoryClassifier
 {

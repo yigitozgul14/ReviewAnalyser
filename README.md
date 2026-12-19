@@ -67,7 +67,17 @@ The database is the queue: a review stays pending until it is classified, even i
 | **Embedding, rules and logistic regression** | **0.72** |
 | Keyword rules alone | 0.61 |
 
-The classifier was trained on 380 reviews labelled by Claude. The test reviews were labelled before the model's answers were seen. An earlier comparison also covered TF-IDF and the Phi-3.5 language model; both did worse. All measurements are in [docs/TASARIM.md](docs/TASARIM.md) (in Turkish).
+The classifier was trained on 380 reviews labelled by Claude. The test reviews were labelled before the model's answers were seen.
+
+The method was chosen in an earlier comparison (240 training and 140 test reviews, no app in both):
+
+| Method | F1 |
+|---|---|
+| **Embedding, rules and logistic regression** | **0.71** |
+| Embedding and logistic regression | 0.64 |
+| Keyword rules alone | 0.62 |
+| Phi-3.5 language model | 0.57 |
+| TF-IDF and logistic regression | 0.49 |
 
 ### Limits
 
@@ -142,7 +152,6 @@ dotnet ef migrations add <Name> -p src/ReviewAnalysis.Infrastructure -s src/Revi
 | Folder | Contents |
 |---|---|
 | `src/`, `tests/` | The application and its tests |
-| `docs/TASARIM.md` | Design decisions and measurements (in Turkish) |
 | `validation/olcum/` | Python scripts that chose, trained and measured the classifier |
 | `validation/veri/model.json` | The trained classifier |
 | `validation/ReviewAnalysis.ParityCheck/` | Check that .NET and Python make the same decisions (140 of 140 reviews) |
@@ -151,3 +160,7 @@ dotnet ef migrations add <Name> -p src/ReviewAnalysis.Infrastructure -s src/Revi
 ## Data
 
 The classifier was trained and measured on reviews from the MIT-licensed Hugging Face dataset [`ForgeCrawl/ios-saas-ai-app-reviews-20k-dec-2026`](https://huggingface.co/datasets/ForgeCrawl/ios-saas-ai-app-reviews-20k-dec-2026). Review texts are not part of this repository, and the names of reviewers are never stored.
+
+## License
+
+[MIT](LICENSE)

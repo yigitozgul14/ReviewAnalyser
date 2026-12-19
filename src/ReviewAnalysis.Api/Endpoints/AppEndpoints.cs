@@ -23,23 +23,25 @@ public static class AppEndpoints
 
     private static async Task<Results<Ok<AppReport>, ProblemHttpResult>> GetReportAsync(
         int id, string? version, DateOnly? from, DateOnly? to,
-        GetAppReportHandler handler, CancellationToken cancellationToken) =>
-        await handler.HandleAsync(new GetAppReportQuery(id, version, from, to), cancellationToken) is { } report
+        GetAppReportHandler handler, CancellationToken cancellationToken,
+        [Range(1, 5)] int maxRating = ReportDefaults.MaxRating) =>
+        await handler.HandleAsync(new GetAppReportQuery(id, version, from, to, maxRating), cancellationToken) is { } report
             ? TypedResults.Ok(report)
             : AppNotFound(id);
 
     private static async Task<Results<Ok<VersionComparison>, ProblemHttpResult>> CompareVersionsAsync(
         int id, string from, string to,
-        CompareVersionsHandler handler, CancellationToken cancellationToken) =>
-        await handler.HandleAsync(new CompareVersionsQuery(id, from, to), cancellationToken) is { } comparison
+        CompareVersionsHandler handler, CancellationToken cancellationToken,
+        [Range(1, 5)] int maxRating = ReportDefaults.MaxRating) =>
+        await handler.HandleAsync(new CompareVersionsQuery(id, from, to, maxRating), cancellationToken) is { } comparison
             ? TypedResults.Ok(comparison)
-            : NotFound($"App {id} needs classified reviews for both versions '{from}' and '{to}'.");
+            : NotFound($"App {id} needs classified reviews with at most {maxRating} stars for both versions '{from}' and '{to}'.");
 
     private static async Task<Results<Ok<ReviewPage>, ProblemHttpResult>> ListReviewsAsync(
-        int id, Category? category, string? version,
+        int id, Category? category, string? version, [Range(1, 5)] int? maxRating,
         ListReviewsHandler handler, CancellationToken cancellationToken,
         [Range(1, 1_000_000)] int page = 1, [Range(1, 100)] int pageSize = 20) =>
-        await handler.HandleAsync(new ListReviewsQuery(id, category, version, page, pageSize), cancellationToken) is { } reviews
+        await handler.HandleAsync(new ListReviewsQuery(id, category, version, maxRating, page, pageSize), cancellationToken) is { } reviews
             ? TypedResults.Ok(reviews)
             : AppNotFound(id);
 

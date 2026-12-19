@@ -14,11 +14,8 @@ public sealed class ReportTests(ApiFactory factory) : IAsyncLifetime
     private readonly App _app = new(Guid.NewGuid().ToString(), "Report App", "Productivity");
     private int _day;
 
-    public async Task InitializeAsync()
-    {
-        await using var scope = factory.Services.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        context.Reviews.AddRange(
+    public Task InitializeAsync() =>
+        AddAsync(
             Classified("1.0", Category.Bug, Category.Login),
             Classified("1.0", Category.Bug),
             Classified("1.0"),
@@ -28,7 +25,18 @@ public sealed class ReportTests(ApiFactory factory) : IAsyncLifetime
             Classified("2.0", Category.Pricing),
             Classified("2.0", Category.Pricing, Category.Ads),
             Classified("2.0", Category.Pricing),
-            CreateReview("2.0"));
+            CreateReview("2.0", rating: 1));
+
+    private async Task AddAsync(params Review[] reviews)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        if (_app.Id != 0)
+        {
+            context.Attach(_app);
+        }
+
+        context.Reviews.AddRange(reviews);
         await context.SaveChangesAsync();
     }
 
@@ -84,6 +92,23 @@ public sealed class ReportTests(ApiFactory factory) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Reviews_with_many_stars_are_only_counted_on_request()
+    {
+        await AddAsync(Classified("1.0", rating: 5, Category.Pricing));
+
+        var usual = await _client.GetAsync<AppReport>($"/api/apps/{_app.Id}/report");
+        var all = await _client.GetAsync<AppReport>($"/api/apps/{_app.Id}/report?maxRating=5");
+        var comparison = await _client.GetAsync<VersionComparison>(
+            $"/api/apps/{_app.Id}/versions/compare?from=1.0&to=2.0");
+        var list = await _client.GetAsync<ReviewPage>($"/api/apps/{_app.Id}/reviews?category=Pricing&maxRating=3");
+
+        Assert.Equal((3, 9), (usual.MaxRating, usual.ClassifiedReviews));
+        Assert.Equal((5, 10), (all.MaxRating, all.ClassifiedReviews));
+        Assert.Equal(4, comparison.From.ClassifiedReviews);
+        Assert.Equal(4, list.TotalCount);
+    }
+
+    [Fact]
     public async Task Comparison_puts_the_problem_that_grew_the_most_first()
     {
         var comparison = await _client.GetAsync<VersionComparison>(
@@ -126,6 +151,7 @@ public sealed class ReportTests(ApiFactory factory) : IAsyncLifetime
     [InlineData("/api/apps/{0}/versions/compare?from=1.0", HttpStatusCode.BadRequest)]
     [InlineData("/api/apps/{0}/reviews?page=0", HttpStatusCode.BadRequest)]
     [InlineData("/api/apps/{0}/reviews?pageSize=101", HttpStatusCode.BadRequest)]
+    [InlineData("/api/apps/{0}/report?maxRating=6", HttpStatusCode.BadRequest)]
     [InlineData("/api/apps/{0}/reviews?category=unknown", HttpStatusCode.BadRequest)]
     [InlineData("/api/apps/{0}/report?from=yesterday", HttpStatusCode.BadRequest)]
     [InlineData("/api/apps/0/report", HttpStatusCode.NotFound)]
@@ -149,19 +175,21 @@ public sealed class ReportTests(ApiFactory factory) : IAsyncLifetime
         Assert.False(status.EmbeddingServiceAvailable);
     }
 
-    private Review Classified(string version, params Category[] categories)
+    private Review Classified(string version, params Category[] categories) => Classified(version, rating: 1, categories);
+
+    private Review Classified(string version, int rating, params Category[] categories)
     {
-        var review = CreateReview(version);
+        var review = CreateReview(version, rating);
         review.Classify(categories, "0123456789ab", new DateTimeOffset(2026, 2, 1, 0, 0, 0, TimeSpan.Zero));
         return review;
     }
 
     // "Review 1" is from noon on January 1st, "Review 2" from January 2nd, and so on.
-    private Review CreateReview(string version)
+    private Review CreateReview(string version, int rating)
     {
         _day++;
         return new Review(
-            _app, Guid.NewGuid().ToString(), 1, version, $"Review {_day}", "Sample content.",
+            _app, Guid.NewGuid().ToString(), rating, version, $"Review {_day}", "Sample content.",
             new DateTimeOffset(2026, 1, _day, 12, 0, 0, TimeSpan.Zero), "us");
     }
 }

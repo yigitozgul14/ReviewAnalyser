@@ -6,13 +6,15 @@ namespace ReviewAnalysis.Application.Reports;
 
 /// <param name="From">First day, in UTC.</param>
 /// <param name="To">Last day, in UTC; included.</param>
-public sealed record GetAppReportQuery(int AppId, string? Version, DateOnly? From, DateOnly? To);
+/// <param name="MaxRating">Reviews with more stars are left out; see <see cref="ReportDefaults.MaxRating"/>.</param>
+public sealed record GetAppReportQuery(int AppId, string? Version, DateOnly? From, DateOnly? To, int MaxRating);
 
 /// <param name="ClassifiedReviews">All percentages are calculated over this number.</param>
 /// <param name="WithoutCategory">Reviews that report no known problem: positive ones and other topics.</param>
 public sealed record AppReport(
     int AppId,
     string AppName,
+    int MaxRating,
     int ClassifiedReviews,
     int WithoutCategory,
     decimal WithoutCategoryPercentage,
@@ -33,7 +35,7 @@ public sealed class GetAppReportHandler(IAppDbContext context)
             return null;
         }
 
-        var reviews = Filter(context.ClassifiedReviewsOf(query.AppId), query);
+        var reviews = Filter(context.ClassifiedReviewsOf(query.AppId, query.MaxRating), query);
 
         var total = await reviews.CountAsync(cancellationToken);
         var withoutCategory = await reviews.CountAsync(review => !review.Categories.Any(), cancellationToken);
@@ -42,6 +44,7 @@ public sealed class GetAppReportHandler(IAppDbContext context)
         return new AppReport(
             app.Id,
             app.Name,
+            query.MaxRating,
             total,
             withoutCategory,
             ClassifiedReviews.Percentage(withoutCategory, total),

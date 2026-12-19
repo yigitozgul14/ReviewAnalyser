@@ -76,9 +76,11 @@ While Foundry is not available, reviews stay pending; the worker checks again ev
 |---|---|
 | `GET /api/status` | Pending, classified and failed counts, model version, whether Foundry can answer |
 | `GET /api/apps` | All apps with their ids |
-| `GET /api/apps/{id}/report?version=&from=&to=` | Count, percentage and three example reviews per category; `from` and `to` are dates (`2026-12-01`) |
-| `GET /api/apps/{id}/versions/compare?from=&to=` | Which problems grew or shrank between two app versions |
-| `GET /api/apps/{id}/reviews?category=&version=&page=&pageSize=` | The reviews themselves, newest first |
+| `GET /api/apps/{id}/report?version=&from=&to=&maxRating=` | Count, percentage and three example reviews per category; `from` and `to` are dates (`2026-12-01`) |
+| `GET /api/apps/{id}/versions/compare?from=&to=&maxRating=` | Which problems grew or shrank between two app versions |
+| `GET /api/apps/{id}/reviews?category=&version=&maxRating=&page=&pageSize=` | The reviews themselves, newest first |
+
+The report and the comparison count reviews with one to three stars, because the model was trained and measured only on those; in happy reviews it can mistake praise for complaints. `maxRating=5` includes all reviews.
 
 Categories marked `lowConfidence` were recognised poorly in the validation, so treat their numbers as a hint.
 

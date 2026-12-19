@@ -4,7 +4,7 @@ using ReviewAnalysis.Domain;
 
 namespace ReviewAnalysis.Application.Reports;
 
-public sealed record ListReviewsQuery(int AppId, Category? Category, string? Version, int Page, int PageSize);
+public sealed record ListReviewsQuery(int AppId, Category? Category, string? Version, int? MaxRating, int Page, int PageSize);
 
 public sealed record ReviewPage(IReadOnlyList<ReviewListItem> Items, int Page, int PageSize, int TotalCount);
 
@@ -38,6 +38,11 @@ public sealed class ListReviewsHandler(IAppDbContext context)
         if (query.Version is { } version)
         {
             reviews = reviews.Where(review => review.Version == version);
+        }
+
+        if (query.MaxRating is { } maxRating)
+        {
+            reviews = reviews.Where(review => review.Rating <= maxRating);
         }
 
         var totalCount = await reviews.CountAsync(cancellationToken);

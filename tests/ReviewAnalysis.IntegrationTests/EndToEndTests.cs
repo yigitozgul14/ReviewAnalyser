@@ -34,15 +34,16 @@ public class EndToEndTests(ApiFactory database)
         var notesId = apps.Single(app => app.Name == "Sample Notes").Id;
 
         var report = await client.GetAsync<AppReport>($"/api/apps/{notesId}/report");
-        Assert.Equal((8, 2, 25m), (report.ClassifiedReviews, report.WithoutCategory, report.WithoutCategoryPercentage));
+        // The two happy reviews have four and five stars, so the report leaves them out.
+        Assert.Equal((6, 0, 0m), (report.ClassifiedReviews, report.WithoutCategory, report.WithoutCategoryPercentage));
         Assert.Equal(
             [
-                (Category.Pricing, 3, 37.5m),
-                (Category.Bug, 2, 25m),
-                (Category.Support, 2, 25m),
-                (Category.Performance, 1, 12.5m),
-                (Category.Login, 1, 12.5m),
-                (Category.Ads, 1, 12.5m)
+                (Category.Pricing, 3, 50m),
+                (Category.Bug, 2, 33.3m),
+                (Category.Support, 2, 33.3m),
+                (Category.Performance, 1, 16.7m),
+                (Category.Login, 1, 16.7m),
+                (Category.Ads, 1, 16.7m)
             ],
             report.Categories.Select(c => (c.Category, c.Count, c.Percentage)));
         Assert.Equal(["Cancel", "Paywall", "Too expensive"], report.Categories[0].Examples.Select(e => e.Title));
@@ -50,7 +51,7 @@ public class EndToEndTests(ApiFactory database)
         var comparison = await client.GetAsync<VersionComparison>(
             $"/api/apps/{notesId}/versions/compare?from=1.0&to=2.0");
         Assert.Equal((Category.Pricing, 75m), (comparison.Categories[0].Category, comparison.Categories[0].Change));
-        Assert.Equal((Category.Login, -25m), (comparison.Categories[^1].Category, comparison.Categories[^1].Change));
+        Assert.Equal((Category.Login, -50m), (comparison.Categories[^1].Category, comparison.Categories[^1].Change));
 
         var loginReviews = await client.GetAsync<ReviewPage>($"/api/apps/{notesId}/reviews?category=Login");
         Assert.Equal("Locked out", Assert.Single(loginReviews.Items).Title);

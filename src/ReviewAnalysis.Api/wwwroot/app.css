@@ -83,6 +83,7 @@ main { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.5rem; 
 #report { padding: 1.5rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); }
 #report > p { margin-top: .25rem; }
 
+.rating { max-width: 22rem; margin: .75rem 0; }
 .categories { margin-top: 1.25rem; }
 .categories > details { border-top: 1px solid var(--line); }
 

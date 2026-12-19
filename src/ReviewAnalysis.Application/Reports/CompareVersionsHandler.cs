@@ -4,7 +4,7 @@ using ReviewAnalysis.Domain;
 
 namespace ReviewAnalysis.Application.Reports;
 
-public sealed record CompareVersionsQuery(int AppId, string FromVersion, string ToVersion);
+public sealed record CompareVersionsQuery(int AppId, string FromVersion, string ToVersion, int MaxRating);
 
 /// <param name="Categories">Ordered by change: the problems that grew the most come first.</param>
 public sealed record VersionComparison(
@@ -29,8 +29,8 @@ public sealed class CompareVersionsHandler(IAppDbContext context)
     /// <summary>Returns null when one of the versions has no classified review, because nothing can be compared then.</summary>
     public async Task<VersionComparison?> HandleAsync(CompareVersionsQuery query, CancellationToken cancellationToken)
     {
-        var (fromTotal, fromCounts) = await CountAsync(query.AppId, query.FromVersion, cancellationToken);
-        var (toTotal, toCounts) = await CountAsync(query.AppId, query.ToVersion, cancellationToken);
+        var (fromTotal, fromCounts) = await CountAsync(query, query.FromVersion, cancellationToken);
+        var (toTotal, toCounts) = await CountAsync(query, query.ToVersion, cancellationToken);
         if (fromTotal == 0 || toTotal == 0)
         {
             return null;
@@ -48,9 +48,10 @@ public sealed class CompareVersionsHandler(IAppDbContext context)
     }
 
     private async Task<(int Total, Dictionary<Category, CategoryCount> Counts)> CountAsync(
-        int appId, string version, CancellationToken cancellationToken)
+        CompareVersionsQuery query, string version, CancellationToken cancellationToken)
     {
-        var reviews = context.ClassifiedReviewsOf(appId).Where(review => review.Version == version);
+        var reviews = context.ClassifiedReviewsOf(query.AppId, query.MaxRating)
+            .Where(review => review.Version == version);
         var total = await reviews.CountAsync(cancellationToken);
         var counts = await reviews.CountByCategoryAsync(cancellationToken);
 

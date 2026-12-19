@@ -14,6 +14,8 @@ const CATEGORY_NAMES = {
 };
 const POLL_INTERVAL_MS = 3000;
 const PAGE_SIZE = 20;
+const ALL_RATINGS = 5;
+const LOW_RATINGS = 3;
 
 const byId = (id) => document.getElementById(id);
 const form = byId("import-form");
@@ -26,6 +28,7 @@ const report = byId("report");
 
 let apps = [];
 let isWatching = false;
+let maxRating = LOW_RATINGS;
 
 /** Calls the API and turns its ProblemDetails answers into readable errors. */
 async function api(path, options) {
@@ -78,7 +81,7 @@ async function loadReport() {
   }
 
   try {
-    const data = await api(`/apps/${id}/report`);
+    const data = await api(`/apps/${id}/report?maxRating=${maxRating}`);
     // The user may have chosen another app in the meantime.
     if (id === selectedAppId()) {
       renderReport(data);
@@ -92,20 +95,37 @@ async function loadReport() {
 
 function renderReport(data) {
   const title = element("h2", { textContent: data.appName });
+  const ratingChoice = renderRatingChoice();
+  const lowOnly = data.maxRating < ALL_RATINGS;
   if (data.classifiedReviews === 0) {
-    report.replaceChildren(title, element("p", { className: "muted", textContent: "No review has been classified yet." }));
+    const text = lowOnly ? "No classified review with 1 to 3 stars." : "No review has been classified yet.";
+    report.replaceChildren(title, ratingChoice, element("p", { className: "muted", textContent: text }));
     return;
   }
 
   const largest = Math.max(...data.categories.map((category) => category.percentage));
   report.replaceChildren(
     title,
+    ratingChoice,
     element("p", {
-      textContent: `${count(data.classifiedReviews, "review")}, ${data.withoutCategoryPercentage}% without a known problem.`,
+      textContent: `${count(data.classifiedReviews, "review")}${lowOnly ? " with 1 to 3 stars" : ""}, ${data.withoutCategoryPercentage}% without a known problem.`,
     }),
     element("p", { className: "muted", textContent: "A review can report several problems. Open a row to read examples." }),
     element("div", { className: "categories" },
       ...data.categories.map((category) => renderCategory(data.appId, category, largest))));
+}
+
+/** The model was only measured on reviews with up to three stars, so those are shown first. */
+function renderRatingChoice() {
+  const select = element("select", {},
+    element("option", { value: LOW_RATINGS, textContent: "1 to 3 stars (recommended)" }),
+    element("option", { value: ALL_RATINGS, textContent: "All ratings (praise may be miscounted)" }));
+  select.value = maxRating;
+  select.addEventListener("change", () => {
+    maxRating = Number(select.value);
+    loadReport();
+  });
+  return element("label", { className: "rating" }, "Reviews", select);
 }
 
 function renderCategory(appId, category, largest) {
@@ -154,7 +174,7 @@ function renderMoreButton(appId, category, row) {
     button.disabled = true;
     try {
       const result = await api(
-        `/apps/${appId}/reviews?category=${category.category}&page=${page + 1}&pageSize=${PAGE_SIZE}`);
+        `/apps/${appId}/reviews?category=${category.category}&maxRating=${maxRating}&page=${page + 1}&pageSize=${PAGE_SIZE}`);
       page++;
       const list = renderReviews(result.items);
       if (page === 1) {

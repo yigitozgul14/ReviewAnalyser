@@ -9,9 +9,11 @@ internal static class ClassifiedReviews
 {
     private const int ExamplesPerCategory = 3;
 
-    public static IQueryable<Review> ClassifiedReviewsOf(this IAppDbContext context, int appId) =>
+    public static IQueryable<Review> ClassifiedReviewsOf(this IAppDbContext context, int appId, int maxRating) =>
         context.Reviews.AsNoTracking()
-            .Where(review => review.AppId == appId && review.Status == ReviewStatus.Classified);
+            .Where(review => review.AppId == appId
+                && review.Status == ReviewStatus.Classified
+                && review.Rating <= maxRating);
 
     /// <summary>Counts the reviews of each category in the database and picks the newest ones as examples.</summary>
     public static Task<List<CategoryCount>> CountByCategoryAsync(

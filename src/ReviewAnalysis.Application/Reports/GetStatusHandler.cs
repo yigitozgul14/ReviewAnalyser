@@ -5,7 +5,7 @@ using ReviewAnalysis.Domain;
 namespace ReviewAnalysis.Application.Reports;
 
 public sealed record SystemStatus(
-    int Pending, int Classified, int Failed, string ModelVersion, bool EmbeddingServiceAvailable);
+    int Pending, int Classified, int Failed, string ModelVersion, string EmbeddingServer, bool EmbeddingServiceAvailable);
 
 public sealed class GetStatusHandler(
     IAppDbContext context, ICategoryClassifier classifier, IEmbeddingService embeddingService)
@@ -22,6 +22,7 @@ public sealed class GetStatusHandler(
             counts.GetValueOrDefault(ReviewStatus.Classified),
             counts.GetValueOrDefault(ReviewStatus.Failed),
             classifier.ModelVersion,
+            embeddingService.ServerName,
             await embeddingService.IsAvailableAsync(cancellationToken));
     }
 }

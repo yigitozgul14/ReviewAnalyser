@@ -38,7 +38,7 @@ internal sealed class WorkerHost : IAsyncDisposable
                 Database = $"worker_{Guid.NewGuid():N}"
             }.ConnectionString,
             ["Classifier:ModelPath"] = ApiFactory.ModelPath,
-            ["Foundry:BaseUrl"] = "http://localhost"
+            ["Embedding:BaseUrl"] = "http://localhost"
         }).Build();
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 19, 12, 0, 0, TimeSpan.Zero));
         var embeddings = new FakeEmbeddingService();
@@ -123,6 +123,10 @@ internal sealed class FakeEmbeddingService : IEmbeddingService
 {
     /// <summary>When set, every request fails with it.</summary>
     public volatile Exception? Failure;
+
+    public string ServerName => "Fake";
+
+    public string? ModelVariant => null;
 
     /// <summary>The number of inputs in each request.</summary>
     public ConcurrentQueue<int> Requests { get; } = new();

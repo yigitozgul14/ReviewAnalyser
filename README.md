@@ -19,9 +19,9 @@ ReviewAnalyser fetches the newest reviews of any app, sorts them into ten proble
 
 ## Quick start
 
-You need [Docker](https://www.docker.com/) and, for the classification, Windows with an NVIDIA graphics card and [Foundry Local](https://learn.microsoft.com/azure/ai-foundry/foundry-local/). Without Foundry the application runs and imports reviews, but they stay pending.
+You only need [Docker](https://www.docker.com/). No graphics card is required.
 
-1. Start the application and its database:
+1. Start everything:
 
    ```
    git clone https://github.com/yigitozgul14/ReviewAnalyser.git
@@ -29,16 +29,30 @@ You need [Docker](https://www.docker.com/) and, for the classification, Windows 
    docker compose up -d --build
    ```
 
-2. Start the AI model (the first load may have to download it):
+2. Open <http://localhost:8080>, paste an App Store link and press **Analyze**.
 
-   ```
-   foundry server start --port 5273
-   foundry model load qwen3-embedding-0.6b
-   ```
+The first start downloads about 1 GB, including the AI model (640 MB). You can import reviews meanwhile; they are classified as soon as the model is ready. The page shows the progress.
 
-3. Open <http://localhost:8080>, paste an App Store link and press **Analyze**.
+### Faster with a graphics card (optional)
 
-If the model is started later, the waiting reviews are classified within a minute. If Foundry uses another port, set `FOUNDRY_BASE_URL`.
+By default the model runs on the processor. On Windows with an NVIDIA graphics card, [Foundry Local](https://learn.microsoft.com/azure/ai-foundry/foundry-local/) can run it instead:
+
+| | Processor (default) | Foundry Local |
+|---|---|---|
+| Needs | Docker | Docker, Windows, NVIDIA graphics card, Foundry Local |
+| 140 reviews | about 1 minute | about 1 second |
+| F1 on the test reviews | 0.71 | 0.72 |
+
+Both were measured on a computer with 12 processor threads and an RTX 3050 (4 GB). To use Foundry, start it first and then the application with the second Compose file:
+
+```
+foundry server start --port 5273
+foundry model load qwen3-embedding-0.6b
+docker compose down
+docker compose -f compose.yaml -f compose.foundry.yaml up -d --build
+```
+
+If Foundry uses another port, set `FOUNDRY_BASE_URL`, for example `http://host.docker.internal:6000`. The two variants of the model do not always decide the same, so after switching, all stored reviews are classified again.
 
 ## How it works
 
@@ -49,7 +63,7 @@ flowchart LR
     Import -->|pending reviews| Db[(PostgreSQL)]
     Import -.->|signal| Worker[Background worker]
     Db <--> Worker
-    Worker <-->|text / vector| Foundry[Qwen3 on Foundry Local]
+    Worker <-->|text / vector| Model[Qwen3 embedding model]
     Db --> Report[Reports and web page]
 ```
 
@@ -64,7 +78,7 @@ The database is the queue: a review stays pending until it is classified, even i
 
 | Method | F1 on 140 reviews from 47 unseen apps |
 |---|---|
-| **Embedding, rules and logistic regression** | **0.72** |
+| **Embedding, rules and logistic regression** | **0.72** (0.71 on the processor) |
 | Keyword rules alone | 0.61 |
 
 The classifier was trained on 380 reviews labelled by Claude. The test reviews were labelled before the model's answers were seen.
@@ -93,7 +107,7 @@ Clean Architecture on .NET 10 with Minimal API, EF Core and PostgreSQL:
 |---|---|
 | `ReviewAnalysis.Domain` | Reviews, categories and the allowed status changes; depends on nothing |
 | `ReviewAnalysis.Application` | One handler per use case and the interfaces they need |
-| `ReviewAnalysis.Infrastructure` | PostgreSQL, App Store and CSV sources, Foundry client, classifier, background worker |
+| `ReviewAnalysis.Infrastructure` | PostgreSQL, App Store and CSV sources, clients for the two model servers, classifier, background worker |
 | `ReviewAnalysis.Api` | Endpoints and the web page (plain HTML, CSS and JavaScript) |
 
 Patterns are used only where the project needs them:
@@ -101,6 +115,7 @@ Patterns are used only where the project needs them:
 | Pattern | Where | Why |
 |---|---|---|
 | Adapter | `IReviewSource` | The App Store feed and the CSV file become the same kind of record |
+| Adapter | `IEmbeddingService` | Reviews can be classified with llama.cpp on the processor or Foundry on the graphics card |
 | Factory | `IReviewSourceFactory` | The App Store source depends on the app and country in the request |
 | Strategy | `ICategoryClassifier` | The classification method can change without touching the rest |
 | State | `Review.Status` | Only valid changes between pending, classified and failed are possible |
@@ -112,7 +127,7 @@ Patterns are used only where the project needs them:
 |---|---|
 | `POST /api/imports/app-store` | Import an app: `{"app": "<link or id>", "country": "us"}` |
 | `POST /api/imports` | Import the CSV file `data/reviews.csv` |
-| `GET /api/status` | Pending, classified and failed counts, model version, whether Foundry can answer |
+| `GET /api/status` | Pending, classified and failed counts, model version, which server runs the model and whether it can answer |
 | `GET /api/apps` | All apps with their ids |
 | `GET /api/apps/{id}/report?version=&from=&to=&maxRating=` | Count, percentage and three example reviews per category; `from` and `to` are dates (`2026-12-01`) |
 | `GET /api/apps/{id}/versions/compare?from=&to=&maxRating=` | Change of each category between two versions; `from` and `to` are versions |
@@ -128,17 +143,17 @@ Use the `appId` of the answer in the report addresses. Reviews that are already 
 
 ## Development
 
-Requires the .NET 10 SDK and Docker; the integration tests start their own PostgreSQL container. The tests need neither Foundry nor the App Store.
+Requires the .NET 10 SDK and Docker; the integration tests start their own PostgreSQL container. The tests need neither the AI model nor the App Store.
 
 ```
 dotnet build ReviewAnalysis.sln
 dotnet test ReviewAnalysis.sln
 ```
 
-To run the API outside Docker, start only the database, which listens on port 5433. Migrations are applied when the API starts. Set `Foundry__BaseUrl` if Foundry uses another port.
+To run the API outside Docker, start only the database (port 5433) and the model (port 5290). The API then uses its own database, `review_analysis_dev`, so it does not touch the reviews of the application in Docker. Migrations are applied when the API starts. For Foundry, set `Embedding__Server` to `Foundry` and `Embedding__BaseUrl` to its address.
 
 ```
-docker compose up -d db
+docker compose up -d db embeddings
 dotnet run --project src/ReviewAnalysis.Api
 ```
 

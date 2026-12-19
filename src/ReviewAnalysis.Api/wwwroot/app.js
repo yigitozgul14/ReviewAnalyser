@@ -14,6 +14,16 @@ const CATEGORY_NAMES = {
 };
 const POLL_INTERVAL_MS = 3000;
 const PAGE_SIZE = 20;
+const MODEL_SERVERS = {
+  LlamaCpp: {
+    info: "The AI model runs on this computer's processor. With an NVIDIA graphics card on Windows, Foundry Local is much faster; see the README.",
+    unavailable: "the AI model is not ready yet. The first start downloads it (640 MB). Classification begins within a minute after that.",
+  },
+  Foundry: {
+    info: "The AI model runs on the graphics card with Foundry Local.",
+    unavailable: "Foundry Local has not loaded the AI model. Run “foundry model load qwen3-embedding-0.6b”; classification continues within a minute.",
+  },
+};
 const ALL_RATINGS = 5;
 const LOW_RATINGS = 3;
 
@@ -22,6 +32,7 @@ const form = byId("import-form");
 const importButton = byId("import-button");
 const message = byId("message");
 const progress = byId("progress");
+const modelInfo = byId("model-info");
 const appFilter = byId("app-filter");
 const appList = byId("app-list");
 const report = byId("report");
@@ -193,6 +204,16 @@ function renderMoreButton(appId, category, row) {
   return button;
 }
 
+/** Estimates the remaining time from the speed since the first sample; null until there is something to measure. */
+function remainingTime(first, pending) {
+  const done = first.pending - pending;
+  if (done <= 0) {
+    return null;
+  }
+  const minutes = ((Date.now() - first.time) / done) * pending / 60_000;
+  return minutes < 1 ? "less than a minute" : `about ${count(Math.round(minutes), "minute")}`;
+}
+
 /** Follows the background classification until nothing is waiting, and keeps the open report up to date. */
 async function watchClassification() {
   if (isWatching) {
@@ -201,11 +222,19 @@ async function watchClassification() {
 
   isWatching = true;
   try {
+    let first = null;
     let lastPending = null;
     while (true) {
       const status = await api("/status");
+      const server = MODEL_SERVERS[status.embeddingServer];
+      modelInfo.textContent = server.info;
+
       if (lastPending !== null && status.pending !== lastPending) {
         await loadReport();
+      }
+      // Start measuring again after another import or an outage.
+      if (first === null || status.pending > lastPending || !status.embeddingServiceAvailable) {
+        first = { pending: status.pending, time: Date.now() };
       }
       lastPending = status.pending;
       if (status.pending === 0) {
@@ -213,9 +242,13 @@ async function watchClassification() {
         return;
       }
 
-      progress.textContent = status.embeddingServiceAvailable
-        ? `Classifying, ${count(status.pending, "review")} left.`
-        : `${count(status.pending, "review")} waiting: the local AI model is not running. Start Foundry Local (see the README); classification continues within a minute.`;
+      const waiting = count(status.pending, "review");
+      if (status.embeddingServiceAvailable) {
+        const time = remainingTime(first, status.pending);
+        progress.textContent = `Classifying, ${waiting} left${time ? ` (${time})` : ""}. The report fills up as it goes.`;
+      } else {
+        progress.textContent = `${waiting} waiting: ${server.unavailable}`;
+      }
       await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
     }
   } catch (error) {

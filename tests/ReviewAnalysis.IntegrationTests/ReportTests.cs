@@ -171,7 +171,8 @@ public sealed class ReportTests(ApiFactory factory) : IAsyncLifetime
 
         // Other tests use the same database, so only the minimum is known.
         Assert.True(status is { Pending: >= 1, Classified: >= 9 });
-        Assert.Equal(12, status.ModelVersion.Length);
+        Assert.Matches("^[0-9a-f]{12}-q8$", status.ModelVersion);
+        Assert.Equal("LlamaCpp", status.EmbeddingServer);
         Assert.False(status.EmbeddingServiceAvailable);
     }
 

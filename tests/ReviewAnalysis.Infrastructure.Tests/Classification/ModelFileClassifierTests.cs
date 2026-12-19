@@ -41,6 +41,16 @@ public class ModelFileClassifierTests
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             CreateClassifier([1, 2, 3]).ClassifyAsync([new ReviewText("Title", "content")], CancellationToken.None));
 
+    [Fact]
+    public void Variant_of_the_embedding_model_is_part_of_the_version()
+    {
+        var trained = new ModelFileClassifier(TestModel.Instance, new FakeEmbeddingService());
+        var variant = new ModelFileClassifier(TestModel.Instance, new FakeEmbeddingService { ModelVariant = "q8" });
+
+        Assert.Equal(TestModel.Instance.Version, trained.ModelVersion);
+        Assert.Equal($"{TestModel.Instance.Version}-q8", variant.ModelVersion);
+    }
+
     private static ModelFileClassifier CreateClassifier(params double[][] embeddings) =>
         new(TestModel.Instance, new FakeEmbeddingService(embeddings));
 

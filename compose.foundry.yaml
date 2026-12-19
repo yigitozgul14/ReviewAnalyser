@@ -1,0 +1,11 @@
+# Uses Foundry Local on this Windows computer instead of the container that runs the model on the processor:
+# docker compose -f compose.yaml -f compose.foundry.yaml up -d --build
+services:
+  api:
+    environment:
+      Embedding__Server: Foundry
+      Embedding__BaseUrl: ${FOUNDRY_BASE_URL:-http://host.docker.internal:5273}
+
+  embeddings:
+    # A profile that nothing activates, so the container is not started.
+    profiles: ["not-with-foundry"]

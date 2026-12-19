@@ -100,6 +100,10 @@ public class EndToEndTests(ApiFactory database)
 
     private sealed class RecordedEmbeddingService : IEmbeddingService
     {
+        public string ServerName => "Fake";
+
+        public string? ModelVariant => null;
+
         private readonly Dictionary<string, double[]> _embeddings = JsonSerializer
             .Deserialize<List<Recording>>(
                 File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "parity.json")), JsonSerializerOptions.Web)!

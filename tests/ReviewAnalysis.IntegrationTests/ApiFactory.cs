@@ -30,8 +30,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Database", ConnectionString);
         builder.UseSetting("CsvReviewSource:Path", Path.Combine(AppContext.BaseDirectory, "TestData", "reviews.csv"));
         builder.UseSetting("Classifier:ModelPath", ModelPath);
-        // Nothing listens on port 1, so a Foundry running on this machine does not influence the tests.
-        builder.UseSetting("Foundry:BaseUrl", "http://127.0.0.1:1");
+        // Nothing listens on port 1, so an embedding server running on this machine does not influence the tests.
+        builder.UseSetting("Embedding:BaseUrl", "http://127.0.0.1:1");
 
         // These tests look at pending reviews; the worker would change them in the background. WorkerTests covers it.
         builder.ConfigureTestServices(services =>

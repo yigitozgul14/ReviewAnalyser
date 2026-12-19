@@ -12,7 +12,8 @@ public sealed class ModelFileClassifier(CategoryModel model, IEmbeddingService e
 {
     private const int MaxTextLength = 560;
 
-    public string ModelVersion => model.Version;
+    // Another variant can decide differently, so its results must not be mixed with the others in a report.
+    public string ModelVersion => embeddingService.ModelVariant is { } variant ? $"{model.Version}-{variant}" : model.Version;
 
     public async Task<IReadOnlyList<IReadOnlyList<Category>>> ClassifyAsync(
         IReadOnlyList<ReviewText> reviews, CancellationToken cancellationToken)

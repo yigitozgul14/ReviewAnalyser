@@ -113,6 +113,9 @@ details[open] > summary .name::before { content: "▾ "; }
 .reviews .muted { font-size: .875rem; }
 .more { margin: 0 0 1rem 1.1rem; }
 
+footer { margin-top: 2rem; font-size: .875rem; }
+footer:empty { display: none; }
+
 @media (max-width: 48rem) {
   main { grid-template-columns: minmax(0, 1fr); }
   #app-list { max-height: 14rem; }

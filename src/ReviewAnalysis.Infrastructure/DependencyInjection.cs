@@ -49,26 +49,38 @@ public static class DependencyInjection
             CategoryModel.Load(provider.GetRequiredService<IOptions<ClassifierOptions>>().Value.ModelPath));
         services.AddScoped<ICategoryClassifier, ModelFileClassifier>();
 
-        services.AddOptions<FoundryOptions>()
-            .Bind(configuration.GetSection(FoundryOptions.SectionName))
-            .Validate(options => options.BaseUrl is { IsAbsoluteUri: true }, "Foundry:BaseUrl must be an absolute URL.")
-            .ValidateOnStart();
-        services.AddHttpClient<IEmbeddingService, FoundryEmbeddingService>((provider, client) =>
-            {
-                client.BaseAddress = provider.GetRequiredService<IOptions<FoundryOptions>>().Value.BaseUrl;
-                // The resilience handler below is responsible for timeouts.
-                client.Timeout = Timeout.InfiniteTimeSpan;
-            })
-            .AddStandardResilienceHandler(options =>
-            {
-                // The defaults (10 s per attempt, 30 s in total) are short for the first batch after the model is loaded.
-                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(30);
-                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(100);
-                options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(60);
-            });
+        services.AddEmbedding(configuration.GetSection(EmbeddingOptions.SectionName));
 
         // One signal object for the whole application: the import notifies the same one the worker waits on.
         services.AddSingleton<IClassificationSignal, ChannelClassificationSignal>();
         services.AddHostedService<ClassificationWorker>();
+    }
+
+    private static void AddEmbedding(this IServiceCollection services, IConfigurationSection section)
+    {
+        services.AddOptions<EmbeddingOptions>()
+            .Bind(section)
+            .Validate(options => options.BaseUrl is { IsAbsoluteUri: true }, "Embedding:BaseUrl must be an absolute URL.")
+            .ValidateOnStart();
+
+        var client = section.GetValue<EmbeddingServer>(nameof(EmbeddingOptions.Server)) switch
+        {
+            EmbeddingServer.Foundry => services.AddHttpClient<IEmbeddingService, FoundryEmbeddingService>(Configure),
+            _ => services.AddHttpClient<IEmbeddingService, LlamaCppEmbeddingService>(Configure)
+        };
+        client.AddStandardResilienceHandler(options =>
+        {
+            // The defaults (10 s per attempt, 30 s in total) are too short for a batch of 16 reviews on a slow processor.
+            options.AttemptTimeout.Timeout = TimeSpan.FromMinutes(2);
+            options.TotalRequestTimeout.Timeout = TimeSpan.FromMinutes(5);
+            options.CircuitBreaker.SamplingDuration = TimeSpan.FromMinutes(4);
+        });
+
+        static void Configure(IServiceProvider provider, HttpClient client)
+        {
+            client.BaseAddress = provider.GetRequiredService<IOptions<EmbeddingOptions>>().Value.BaseUrl;
+            // The resilience handler is responsible for timeouts.
+            client.Timeout = Timeout.InfiniteTimeSpan;
+        }
     }
 }

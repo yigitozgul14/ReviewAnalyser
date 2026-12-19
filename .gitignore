@@ -17,3 +17,6 @@ validation/ReviewAnalysis.ClusteringTrial/output.txt
 
 # Imported review files (texts stay on this machine)
 /data/
+
+# Local settings of Docker Compose
+.env

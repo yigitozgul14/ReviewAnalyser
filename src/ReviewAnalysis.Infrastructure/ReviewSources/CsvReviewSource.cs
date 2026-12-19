@@ -13,7 +13,7 @@ public sealed class CsvReviewSource(
     IOptions<CsvReviewSourceOptions> options,
     ILogger<CsvReviewSource> logger) : IReviewSource
 {
-    public async Task<ReviewSourceResult> ReadAsync(CancellationToken cancellationToken)
+    public async Task<ReviewSourceResult?> ReadAsync(CancellationToken cancellationToken)
     {
         var reviews = new List<IncomingReview>();
         var unreadable = 0;

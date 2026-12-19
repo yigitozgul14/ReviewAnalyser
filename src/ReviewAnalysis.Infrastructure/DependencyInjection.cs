@@ -22,7 +22,10 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
 
         services.Configure<CsvReviewSourceOptions>(configuration.GetSection(CsvReviewSourceOptions.SectionName));
-        services.AddScoped<IReviewSource, CsvReviewSource>();
+        services.AddHttpClient(ReviewSourceFactory.AppStoreClientName, client =>
+                client.BaseAddress = new Uri("https://itunes.apple.com"))
+            .AddStandardResilienceHandler();
+        services.AddScoped<IReviewSourceFactory, ReviewSourceFactory>();
 
         services.AddClassification(configuration);
 

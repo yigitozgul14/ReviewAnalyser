@@ -6,14 +6,17 @@ using ReviewAnalysis.Domain;
 namespace ReviewAnalysis.Application.Imports;
 
 public sealed class ImportReviewsHandler(
-    IReviewSource source,
     IAppDbContext context,
     IClassificationSignal signal,
     ILogger<ImportReviewsHandler> logger)
 {
-    public async Task<ImportResult> HandleAsync(CancellationToken cancellationToken)
+    /// <summary>Returns null when the source does not know what was asked for.</summary>
+    public async Task<ImportResult?> HandleAsync(IReviewSource source, CancellationToken cancellationToken)
     {
-        var (incomingReviews, unreadable) = await source.ReadAsync(cancellationToken);
+        if (await source.ReadAsync(cancellationToken) is not var (incomingReviews, unreadable))
+        {
+            return null;
+        }
 
         var apps = await LoadAppsAsync(incomingReviews, cancellationToken);
         var knownReviewIds = await LoadKnownReviewIdsAsync(incomingReviews, cancellationToken);

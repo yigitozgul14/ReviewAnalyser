@@ -59,6 +59,6 @@ public sealed class CsvReviewSourceTests : IDisposable
         var source = new CsvReviewSource(
             Options.Create(new CsvReviewSourceOptions { Path = _path }), NullLogger<CsvReviewSource>.Instance);
 
-        return await source.ReadAsync(CancellationToken.None);
+        return (await source.ReadAsync(CancellationToken.None))!;
     }
 }

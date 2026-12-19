@@ -35,11 +35,31 @@ docker compose up -d --build
 
 The API listens on `http://localhost:8080` and PostgreSQL on port 5433. Migrations are applied when the API starts. To run the API outside Docker, start only the database with `docker compose up -d db` and use `dotnet run --project src/ReviewAnalysis.Api`.
 
-To import reviews, save the dataset's CSV file as `data/reviews.csv` (the folder is ignored by git) and call the import endpoint. Reviews that are already stored are skipped, so it can be called again.
+### Look at any app
+
+Send the App Store link (or only the id) of your own app or anyone else's:
+
+```
+curl -X POST http://localhost:8080/api/imports/app-store -H "Content-Type: application/json" -d '{"app":"https://apps.apple.com/us/app/id577767592","country":"us"}'
+```
+
+In PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:8080/api/imports/app-store -ContentType "application/json" -Body '{"app":"https://apps.apple.com/us/app/id577767592","country":"us"}'
+```
+
+The answer contains an `appId`; open `http://localhost:8080/api/apps/<appId>/report` for the report. No key is needed: the reviews come from Apple's public feed, which offers the newest 500 per country. `country` is `us` if it is left out.
+
+### Import the dataset
+
+Save the dataset's CSV file as `data/reviews.csv` (the folder is ignored by git) and call the import endpoint. Reviews that are already stored are skipped, so every import can be repeated.
 
 ```
 curl -X POST http://localhost:8080/api/imports
 ```
+
+### Classification
 
 Imported reviews are classified in the background by a model that Foundry Local serves on Windows (an NVIDIA graphics card is needed):
 
@@ -50,7 +70,7 @@ foundry model load qwen3-embedding-0.6b
 
 While Foundry is not available, reviews stay pending; the worker checks again every minute. If Foundry uses another port, set `FOUNDRY_BASE_URL` for Compose or `Foundry__BaseUrl` for `dotnet run`.
 
-Reports are read from these endpoints:
+### Reports
 
 | Endpoint | Returns |
 |---|---|
@@ -62,6 +82,8 @@ Reports are read from these endpoints:
 
 Categories marked `lowConfidence` were recognised poorly in the validation, so treat their numbers as a hint.
 
+### Migrations
+
 To add a migration after changing the model:
 
 ```
@@ -71,4 +93,4 @@ dotnet ef migrations add <Name> -p src/ReviewAnalysis.Infrastructure -s src/Revi
 
 ## Data
 
-Reviews come from the MIT-licensed Hugging Face dataset `ForgeCrawl/ios-saas-ai-app-reviews-20k-dec-2026`. Review texts and anything derived from them are not committed; only the trained model is.
+The classifier was trained and measured on reviews from the MIT-licensed Hugging Face dataset `ForgeCrawl/ios-saas-ai-app-reviews-20k-dec-2026`. Review texts and anything derived from them are not committed; only the trained model is.

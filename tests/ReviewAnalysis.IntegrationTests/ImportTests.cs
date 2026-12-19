@@ -72,12 +72,12 @@ public class ImportTests(ApiFactory factory)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var handler = new ImportReviewsHandler(
-            new FakeReviewSource(new ReviewSourceResult(reviews, unreadable)),
             scope.ServiceProvider.GetRequiredService<IAppDbContext>(),
             scope.ServiceProvider.GetRequiredService<IClassificationSignal>(),
             NullLogger<ImportReviewsHandler>.Instance);
 
-        return await handler.HandleAsync(CancellationToken.None);
+        var source = new FakeReviewSource(new ReviewSourceResult(reviews, unreadable));
+        return (await handler.HandleAsync(source, CancellationToken.None))!;
     }
 
     private static IncomingReview CreateIncoming() =>
@@ -95,6 +95,7 @@ public class ImportTests(ApiFactory factory)
 
     private sealed class FakeReviewSource(ReviewSourceResult result) : IReviewSource
     {
-        public Task<ReviewSourceResult> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(result);
+        public Task<ReviewSourceResult?> ReadAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<ReviewSourceResult?>(result);
     }
 }

@@ -4,7 +4,7 @@ A .NET backend that classifies app store reviews into problem categories (bugs, 
 
 ## Status
 
-The validation phase is complete. The application is being built step by step; so far reviews can be imported into the database; classification and reports come next.
+The validation phase is complete. The application is being built step by step; so far reviews can be imported into the database, and the classifier is implemented and tested against Python. Running it on imported reviews and the reports come next.
 
 | Folder | Contents |
 |---|---|

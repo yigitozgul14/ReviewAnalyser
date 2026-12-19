@@ -1,98 +1,153 @@
 # ReviewAnalyser
 
-A .NET backend that classifies app store reviews into problem categories (bugs, performance, login, pricing, usability, support, data sync, AI quality, missing features, ads) and reports them per app and per version. Classification runs locally: a Qwen3 embedding model served by Foundry Local, keyword rules and one logistic regression per category.
+**Paste an App Store link and see what users complain about.**
 
-## Status
+ReviewAnalyser fetches the newest reviews of any app, sorts them into ten problem categories with an AI model that runs on your own computer, and shows how common each problem is, together with the reviews behind every number. No review is sent to a cloud AI service and no API key is needed.
 
-The first version is complete: reviews can be imported, are classified in the background and can be read as reports. English reviews only.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/report-dark.png">
+  <img alt="The report for Pokémon GO: a bar for each problem category. Bugs and crashes (23%) and pricing (22.6%) are the most common." src="docs/images/report-light.png">
+</picture>
 
-| Folder | Contents |
+## Features
+
+- **Any app:** your own or a competitor's, straight from the App Store
+- **Ten categories:** bugs, performance, login, pricing, usability, customer support, data sync, AI quality, missing features and ads; one review can have several
+- **Checkable numbers:** every category opens to show its reviews, and categories the model recognises poorly are marked
+- **Version comparison:** which problems grew or shrank between two app versions (API only)
+- **Background classification:** imports return at once and nothing is lost if the AI model or the application stops
+
+## Quick start
+
+You need [Docker](https://www.docker.com/) and, for the classification, Windows with an NVIDIA graphics card and [Foundry Local](https://learn.microsoft.com/azure/ai-foundry/foundry-local/). Without Foundry the application runs and imports reviews, but they stay pending.
+
+1. Start the application and its database:
+
+   ```
+   git clone https://github.com/yigitozgul14/ReviewAnalyser.git
+   cd ReviewAnalyser
+   docker compose up -d --build
+   ```
+
+2. Start the AI model (the first load may have to download it):
+
+   ```
+   foundry server start --port 5273
+   foundry model load qwen3-embedding-0.6b
+   ```
+
+3. Open <http://localhost:8080>, paste an App Store link and press **Analyze**.
+
+If the model is started later, the waiting reviews are classified within a minute. If Foundry uses another port, set `FOUNDRY_BASE_URL`.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Store[App Store feed] --> Import
+    Csv[CSV file] --> Import
+    Import -->|pending reviews| Db[(PostgreSQL)]
+    Import -.->|signal| Worker[Background worker]
+    Db <--> Worker
+    Worker <-->|text / vector| Foundry[Qwen3 on Foundry Local]
+    Db --> Report[Reports and web page]
+```
+
+1. An import saves new reviews as *pending* and wakes the background worker.
+2. The worker turns each review into a vector with the Qwen3 embedding model.
+3. The vector and a set of keyword rules go into one logistic regression per category, calculated in .NET.
+4. Reports only count what is stored, so reading them needs no AI call.
+
+The database is the queue: a review stays pending until it is classified, even if the application restarts.
+
+### Accuracy
+
+| Method | F1 on 140 reviews from 47 unseen apps |
 |---|---|
-| `src/` | The application: `Domain`, `Application`, `Infrastructure` and `Api` projects |
-| `tests/` | Unit tests for `Domain` and `Infrastructure`, and integration tests for the API |
-| `docs/TASARIM.md` | Design decisions: AI pipeline, measurements, architecture, patterns (in Turkish) |
-| `validation/olcum/` | Python scripts used to choose, train and measure the classifier |
-| `validation/veri/model.json` | The trained classifier (weights, rules, threshold) |
-| `validation/ReviewAnalysis.ParityCheck/` | .NET inference that matches the Python decisions on 140/140 test reviews |
-| `validation/ReviewAnalysis.ClusteringTrial/` | An abandoned unsupervised clustering trial |
+| **Embedding, rules and logistic regression** | **0.72** |
+| Keyword rules alone | 0.61 |
 
-Results on reviews from 47 apps never seen in training: F1 0.72 (keyword rules alone: 0.61).
+The classifier was trained on 380 reviews labelled by Claude. The test reviews were labelled before the model's answers were seen. An earlier comparison also covered TF-IDF and the Phi-3.5 language model; both did worse. All measurements are in [docs/TASARIM.md](docs/TASARIM.md) (in Turkish).
 
-## Build and test
+### Limits
 
-Requires the .NET 10 SDK and Docker (the integration tests start their own PostgreSQL container).
+- **English reviews only.** In the test, the few reviews in other languages were classified poorly.
+- **One to three stars by default.** The model was trained and measured only on those; in happy reviews it can mistake praise ("I saved so much money") for a complaint. All ratings can be shown on request.
+- **The newest 500 reviews per country** at most, because Apple's public feed offers no more.
+
+## Architecture
+
+Clean Architecture on .NET 10 with Minimal API, EF Core and PostgreSQL:
+
+| Project | Responsibility |
+|---|---|
+| `ReviewAnalysis.Domain` | Reviews, categories and the allowed status changes; depends on nothing |
+| `ReviewAnalysis.Application` | One handler per use case and the interfaces they need |
+| `ReviewAnalysis.Infrastructure` | PostgreSQL, App Store and CSV sources, Foundry client, classifier, background worker |
+| `ReviewAnalysis.Api` | Endpoints and the web page (plain HTML, CSS and JavaScript) |
+
+Patterns are used only where the project needs them:
+
+| Pattern | Where | Why |
+|---|---|---|
+| Adapter | `IReviewSource` | The App Store feed and the CSV file become the same kind of record |
+| Factory | `IReviewSourceFactory` | The App Store source depends on the app and country in the request |
+| Strategy | `ICategoryClassifier` | The classification method can change without touching the rest |
+| State | `Review.Status` | Only valid changes between pending, classified and failed are possible |
+| CQRS | Command and query handlers | Imports and reports have different needs |
+
+## API
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/imports/app-store` | Import an app: `{"app": "<link or id>", "country": "us"}` |
+| `POST /api/imports` | Import the CSV file `data/reviews.csv` |
+| `GET /api/status` | Pending, classified and failed counts, model version, whether Foundry can answer |
+| `GET /api/apps` | All apps with their ids |
+| `GET /api/apps/{id}/report?version=&from=&to=&maxRating=` | Count, percentage and three example reviews per category; `from` and `to` are dates (`2026-12-01`) |
+| `GET /api/apps/{id}/versions/compare?from=&to=&maxRating=` | Change of each category between two versions; `from` and `to` are versions |
+| `GET /api/apps/{id}/reviews?category=&version=&maxRating=&page=&pageSize=` | The reviews themselves, newest first |
+
+Example in PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post http://localhost:8080/api/imports/app-store -ContentType "application/json" -Body '{"app":"https://apps.apple.com/us/app/id577767592","country":"us"}'
+```
+
+Use the `appId` of the answer in the report addresses. Reviews that are already stored are skipped, so every import can be repeated. `maxRating` is 3 by default in the report and the comparison; `maxRating=5` includes all reviews.
+
+## Development
+
+Requires the .NET 10 SDK and Docker; the integration tests start their own PostgreSQL container. The tests need neither Foundry nor the App Store.
 
 ```
 dotnet build ReviewAnalysis.sln
 dotnet test ReviewAnalysis.sln
 ```
 
-## Run
+To run the API outside Docker, start only the database, which listens on port 5433. Migrations are applied when the API starts. Set `Foundry__BaseUrl` if Foundry uses another port.
 
 ```
-docker compose up -d --build
+docker compose up -d db
+dotnet run --project src/ReviewAnalysis.Api
 ```
 
-Open `http://localhost:8080` in a browser, paste an App Store link and press Analyze. The page is served by the API itself; everything it does is also available through the endpoints below. PostgreSQL listens on port 5433. Migrations are applied when the API starts. To run the API outside Docker, start only the database with `docker compose up -d db` and use `dotnet run --project src/ReviewAnalysis.Api`.
-
-### Look at any app
-
-Send the App Store link (or only the id) of your own app or anyone else's:
-
-```
-curl -X POST http://localhost:8080/api/imports/app-store -H "Content-Type: application/json" -d '{"app":"https://apps.apple.com/us/app/id577767592","country":"us"}'
-```
-
-In PowerShell:
-
-```powershell
-Invoke-RestMethod -Method Post http://localhost:8080/api/imports/app-store -ContentType "application/json" -Body '{"app":"https://apps.apple.com/us/app/id577767592","country":"us"}'
-```
-
-The answer contains an `appId`; open `http://localhost:8080/api/apps/<appId>/report` for the report. No key is needed: the reviews come from Apple's public feed, which offers the newest 500 per country. `country` is `us` if it is left out.
-
-### Import the dataset
-
-Save the dataset's CSV file as `data/reviews.csv` (the folder is ignored by git) and call the import endpoint. Reviews that are already stored are skipped, so every import can be repeated.
-
-```
-curl -X POST http://localhost:8080/api/imports
-```
-
-### Classification
-
-Imported reviews are classified in the background by a model that Foundry Local serves on Windows (an NVIDIA graphics card is needed):
-
-```
-foundry server start --port 5273
-foundry model load qwen3-embedding-0.6b
-```
-
-While Foundry is not available, reviews stay pending; the worker checks again every minute. If Foundry uses another port, set `FOUNDRY_BASE_URL` for Compose or `Foundry__BaseUrl` for `dotnet run`.
-
-### Reports
-
-| Endpoint | Returns |
-|---|---|
-| `GET /api/status` | Pending, classified and failed counts, model version, whether Foundry can answer |
-| `GET /api/apps` | All apps with their ids |
-| `GET /api/apps/{id}/report?version=&from=&to=&maxRating=` | Count, percentage and three example reviews per category; `from` and `to` are dates (`2026-12-01`) |
-| `GET /api/apps/{id}/versions/compare?from=&to=&maxRating=` | Which problems grew or shrank between two app versions |
-| `GET /api/apps/{id}/reviews?category=&version=&maxRating=&page=&pageSize=` | The reviews themselves, newest first |
-
-The report and the comparison count reviews with one to three stars, because the model was trained and measured only on those; in happy reviews it can mistake praise for complaints. `maxRating=5` includes all reviews.
-
-Categories marked `lowConfidence` were recognised poorly in the validation, so treat their numbers as a hint.
-
-### Migrations
-
-To add a migration after changing the model:
+To add a migration after changing the entities:
 
 ```
 dotnet tool restore
 dotnet ef migrations add <Name> -p src/ReviewAnalysis.Infrastructure -s src/ReviewAnalysis.Api -o Persistence/Migrations
 ```
 
+| Folder | Contents |
+|---|---|
+| `src/`, `tests/` | The application and its tests |
+| `docs/TASARIM.md` | Design decisions and measurements (in Turkish) |
+| `validation/olcum/` | Python scripts that chose, trained and measured the classifier |
+| `validation/veri/model.json` | The trained classifier |
+| `validation/ReviewAnalysis.ParityCheck/` | Check that .NET and Python make the same decisions (140 of 140 reviews) |
+| `validation/ReviewAnalysis.ClusteringTrial/` | An abandoned clustering trial |
+
 ## Data
 
-The classifier was trained and measured on reviews from the MIT-licensed Hugging Face dataset `ForgeCrawl/ios-saas-ai-app-reviews-20k-dec-2026`. Review texts and anything derived from them are not committed; only the trained model is.
+The classifier was trained and measured on reviews from the MIT-licensed Hugging Face dataset [`ForgeCrawl/ios-saas-ai-app-reviews-20k-dec-2026`](https://huggingface.co/datasets/ForgeCrawl/ios-saas-ai-app-reviews-20k-dec-2026). Review texts are not part of this repository, and the names of reviewers are never stored.

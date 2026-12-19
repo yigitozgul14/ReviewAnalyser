@@ -4,7 +4,7 @@ A .NET backend that classifies app store reviews into problem categories (bugs, 
 
 ## Status
 
-The validation phase is complete. The application is being built step by step; so far reviews can be imported and are classified in the background. Reports come next.
+The validation phase is complete. The application is being built step by step; reviews can be imported, are classified in the background and can be read as reports.
 
 | Folder | Contents |
 |---|---|
@@ -49,6 +49,18 @@ foundry model load qwen3-embedding-0.6b
 ```
 
 While Foundry is not available, reviews stay pending; the worker checks again every minute. If Foundry uses another port, set `FOUNDRY_BASE_URL` for Compose or `Foundry__BaseUrl` for `dotnet run`.
+
+Reports are read from these endpoints:
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/status` | Pending, classified and failed counts, model version, whether Foundry can answer |
+| `GET /api/apps` | All apps with their ids |
+| `GET /api/apps/{id}/report?version=&from=&to=` | Count, percentage and three example reviews per category; `from` and `to` are dates (`2026-12-01`) |
+| `GET /api/apps/{id}/versions/compare?from=&to=` | Which problems grew or shrank between two app versions |
+| `GET /api/apps/{id}/reviews?category=&version=&page=&pageSize=` | The reviews themselves, newest first |
+
+Categories marked `lowConfidence` were recognised poorly in the validation, so treat their numbers as a hint.
 
 To add a migration after changing the model:
 

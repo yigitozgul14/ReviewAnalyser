@@ -52,6 +52,12 @@ public class FoundryEmbeddingServiceTests
         await Assert.ThrowsAsync<HttpRequestException>(() => service.EmbedAsync([""], CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.OK, """{"data":[{"index":0,"embedding":[1,2]}]}""", true)]
+    [InlineData(HttpStatusCode.BadRequest, """{"error":{"message":"Model is not loaded."}}""", false)]
+    public async Task Service_is_available_only_if_it_can_embed(HttpStatusCode status, string body, bool expected) =>
+        Assert.Equal(expected, await CreateService(status, body).IsAvailableAsync(CancellationToken.None));
+
     private static FoundryEmbeddingService CreateService(HttpStatusCode status, string body) =>
         CreateService(() => new HttpResponseMessage(status) { Content = new StringContent(body, null, "application/json") });
 

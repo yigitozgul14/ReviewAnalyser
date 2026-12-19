@@ -136,4 +136,6 @@ internal sealed class FakeEmbeddingService : IEmbeddingService
             : Task.FromResult<IReadOnlyList<double[]>>(
                 inputs.Select(_ => Enumerable.Repeat(1.0, 1024).ToArray()).ToList());
     }
+
+    public Task<bool> IsAvailableAsync(CancellationToken cancellationToken) => Task.FromResult(Failure is null);
 }

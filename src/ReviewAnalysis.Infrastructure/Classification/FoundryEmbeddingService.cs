@@ -11,6 +11,8 @@ public sealed class FoundryEmbeddingService(HttpClient httpClient) : IEmbeddingS
     // model.json was trained on the vectors of exactly this model, so it is not configurable.
     private const string ModelName = "qwen3-embedding-0.6b-cuda-gpu";
 
+    private static readonly TimeSpan AvailabilityTimeout = TimeSpan.FromSeconds(3);
+
     public async Task<IReadOnlyList<double[]>> EmbedAsync(IReadOnlyList<string> inputs, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(new EmbeddingRequest(ModelName, inputs), cancellationToken);
@@ -23,6 +25,23 @@ public sealed class FoundryEmbeddingService(HttpClient httpClient) : IEmbeddingS
         }
 
         return data.OrderBy(item => item.Index).Select(item => item.Embedding).ToList();
+    }
+
+    // Foundry also lists models that are not loaded, so only a real request shows that it can answer.
+    public async Task<bool> IsAvailableAsync(CancellationToken cancellationToken)
+    {
+        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutSource.CancelAfter(AvailabilityTimeout);
+
+        try
+        {
+            await EmbedAsync(["test"], timeoutSource.Token);
+            return true;
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
     }
 
     private async Task<HttpResponseMessage> SendAsync(EmbeddingRequest request, CancellationToken cancellationToken)

@@ -12,4 +12,6 @@ internal sealed class FakeEmbeddingService(params double[][] embeddings) : IEmbe
         Inputs = inputs;
         return Task.FromResult<IReadOnlyList<double[]>>(embeddings);
     }
+
+    public Task<bool> IsAvailableAsync(CancellationToken cancellationToken) => Task.FromResult(true);
 }

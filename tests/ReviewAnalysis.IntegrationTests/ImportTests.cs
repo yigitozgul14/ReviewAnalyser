@@ -74,6 +74,7 @@ public class ImportTests(ApiFactory factory)
         var handler = new ImportReviewsHandler(
             new FakeReviewSource(new ReviewSourceResult(reviews, unreadable)),
             scope.ServiceProvider.GetRequiredService<IAppDbContext>(),
+            scope.ServiceProvider.GetRequiredService<IClassificationSignal>(),
             NullLogger<ImportReviewsHandler>.Instance);
 
         return await handler.HandleAsync(CancellationToken.None);

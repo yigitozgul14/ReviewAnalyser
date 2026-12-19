@@ -8,6 +8,7 @@ namespace ReviewAnalysis.Application.Imports;
 public sealed class ImportReviewsHandler(
     IReviewSource source,
     IAppDbContext context,
+    IClassificationSignal signal,
     ILogger<ImportReviewsHandler> logger)
 {
     public async Task<ImportResult> HandleAsync(CancellationToken cancellationToken)
@@ -42,6 +43,7 @@ public sealed class ImportReviewsHandler(
         }
 
         await context.SaveChangesAsync(cancellationToken);
+        signal.Notify();
 
         logger.LogInformation("Import finished: {Added} added, {Skipped} skipped, {Invalid} invalid", added, skipped, invalid);
         return new ImportResult(added, skipped, invalid);

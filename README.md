@@ -4,7 +4,7 @@ A .NET backend that classifies app store reviews into problem categories (bugs, 
 
 ## Status
 
-The validation phase is complete. The application is being built step by step; so far reviews can be imported into the database, and the classifier is implemented and tested against Python. Running it on imported reviews and the reports come next.
+The validation phase is complete. The application is being built step by step; so far reviews can be imported and are classified in the background. Reports come next.
 
 | Folder | Contents |
 |---|---|
@@ -40,6 +40,15 @@ To import reviews, save the dataset's CSV file as `data/reviews.csv` (the folder
 ```
 curl -X POST http://localhost:8080/api/imports
 ```
+
+Imported reviews are classified in the background by a model that Foundry Local serves on Windows (an NVIDIA graphics card is needed):
+
+```
+foundry server start --port 5273
+foundry model load qwen3-embedding-0.6b
+```
+
+While Foundry is not available, reviews stay pending; the worker checks again every minute. If Foundry uses another port, set `FOUNDRY_BASE_URL` for Compose or `Foundry__BaseUrl` for `dotnet run`.
 
 To add a migration after changing the model:
 

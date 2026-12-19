@@ -16,6 +16,6 @@ app.UseStatusCodePages();
 
 app.MapImportEndpoints();
 
-await app.Services.MigrateDatabaseAsync();
+await app.Services.InitializeInfrastructureAsync();
 
 app.Run();

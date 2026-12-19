@@ -25,8 +25,12 @@ services:
     environment:
       ConnectionStrings__Database: Host=db;Database=review_analysis;Username=postgres;Password=postgres
       CsvReviewSource__Path: /app/data/reviews.csv
+      Classifier__ModelPath: /app/model.json
+      # Foundry Local runs on Windows because it needs the graphics card.
+      Foundry__BaseUrl: ${FOUNDRY_BASE_URL:-http://host.docker.internal:5273}
     volumes:
       - ./data:/app/data:ro
+      - ./validation/veri/model.json:/app/model.json:ro
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
